@@ -1,0 +1,9 @@
+/* PC-simulation stand-in for the Xilinx standalone BSP header */
+#ifndef XIL_TYPES_H
+#define XIL_TYPES_H
+#include <stdint.h>
+typedef uint8_t  u8;
+typedef uint16_t u16;
+typedef uint32_t u32;
+typedef char     char8;
+#endif

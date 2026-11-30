@@ -1,0 +1,20 @@
+# Vivado project and generated reports/bitstreams
+vivado/aead_jtag_zc702/
+vivado/*.bit
+vivado/*.ltx
+vivado/*.jou
+vivado/*.log
+vivado/*.str
+vivado/*.xml
+vivado/*.rpt
+vivado/*.txt
+
+# Verilator simulation output
+sim/obj/
+sim/axi_server
+sim/core
+
+# Editor / OS files
+.DS_Store
+Thumbs.db
+*.swp
