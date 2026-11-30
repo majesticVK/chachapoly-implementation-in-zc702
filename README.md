@@ -172,6 +172,4 @@ This is an educational hardware integration and verification project, not a prod
 
 The Tcl `random` helper is intended for demonstrations and is not a cryptographically secure random-number generator. For real applications, generate keys and nonces with a trusted cryptographic random source and provision them securely. Protect keys printed in the console output and stored in shell history or logs.
 
-## License
 
-No license has been specified yet. Unless a license is added, default copyright rules apply and reuse is not automatically granted.
