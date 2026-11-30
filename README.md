@@ -170,6 +170,12 @@ sim/       Verilator harness, Tcl test, and Python reference implementation
 
 This is an educational hardware integration and verification project, not a production key-management system. The console starts with the RFC 8439 test-vector key and nonce so the self-test is repeatable; these defaults are public and must never be used to protect real data. Supply a secret key and a unique nonce for each message under that key. Nonce reuse with ChaCha20-Poly1305 can compromise confidentiality and authentication.
 
-The Tcl `random` helper is intended for demonstrations and is not a cryptographically secure random-number generator. For real applications, generate keys and nonces with a trusted cryptographic random source and provision them securely. Protect keys printed in the console output and stored in shell history or logs.
+link for the proof 
+https://youtu.be/H-_fun-M2d0You can replace the plain URL with a Markdown embed that shows the video thumbnail. For your README.md, use this format:  
+
+```markdown
+[![Watch the video](https://img.youtube.com/vi/H-_fun-M2d0/0.jpg)](https://youtu.be/H-_fun-M2d0)
+```
+
 
 
