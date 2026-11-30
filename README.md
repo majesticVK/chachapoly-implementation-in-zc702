@@ -1,4 +1,4 @@
-# ChaCha20-Poly1305 on the ZC702
+# ChachaPoly Implementation in ZC702
 
 **Run authenticated encryption in FPGA fabric and control it from the Vivado Tcl Console over JTAG.** This project connects a ChaCha20-Poly1305 RTL core to an AXI4-Lite register interface, then uses Vivado's JTAG-to-AXI IP to send data to the board. No Zynq ARM application or Vitis project is required.
 
