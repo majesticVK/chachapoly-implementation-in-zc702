@@ -29,9 +29,7 @@ module poly1305_core (
         reg [127:0] t;
         begin
             t = rin;
-            // RFC 8439 2.5: r &= 0x0ffffffc_0ffffffc_0ffffffc_0fffffff
-            // (128-bit little-endian value). FIX: the original cleared
-            // t[1:0] and kept bits 33:32, 65:64, 97:96.
+
             t[127:124] = 4'b0;
             t[97:96]   = 2'b0;
             t[95:92]   = 4'b0;

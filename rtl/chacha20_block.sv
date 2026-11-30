@@ -1,8 +1,6 @@
 `timescale 1ns/1ps
 
-// Iterative ChaCha20 block function.
-// One double-round (column + diagonal) is performed per clock.
-// Total: 10 busy cycles after the start pulse.
+
 module chacha20_block (
     input  logic         clk,
     input  logic         rst,
@@ -44,7 +42,6 @@ module chacha20_block (
     chacha20_quarter_round qr_c3(w[3], w[7], w[11], w[15], c_a[3], c_b[3], c_c[3], c_d[3]);
 
     // Diagonal round.
-    // (0,5,10,15), (1,6,11,12), (2,7,8,13), (3,4,9,14)
     chacha20_quarter_round qr_d0(c_a[0], c_b[1], c_c[2], c_d[3], d_a[0], d_b[0], d_c[0], d_d[0]);
     chacha20_quarter_round qr_d1(c_a[1], c_b[2], c_c[3], c_d[0], d_a[1], d_b[1], d_c[1], d_d[1]);
     chacha20_quarter_round qr_d2(c_a[2], c_b[3], c_c[0], c_d[1], d_a[2], d_b[2], d_c[2], d_d[2]);
@@ -53,7 +50,7 @@ module chacha20_block (
     always_comb begin
         next_state = work_state;
 
-        // QR0 updates words 0,4,8,12; QR1 -> 1,5,9,13; etc.
+
         next_state[32*0  +: 32] = d_a[0];
         next_state[32*5  +: 32] = d_b[0];
         next_state[32*10 +: 32] = d_c[0];

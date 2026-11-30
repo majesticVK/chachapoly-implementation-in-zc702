@@ -98,11 +98,10 @@ module chacha20_poly1305 #(
     logic [31:0] payload_block_index;
     logic        aad_only_finalize;
 
-    // FIX: one 64-byte ChaCha20 block covers four 16-byte payload blocks.
-    // Keep the current keystream block and use the slice payload_block_index[1:0].
+
     logic [511:0] ks_block;
     logic [127:0] ks_slice;
-    logic         plain_overflow;   // decrypt payload larger than plain_mem
+    logic         plain_overflow;   
 
     always_comb begin
         case (payload_block_index[1:0])
@@ -213,14 +212,14 @@ module chacha20_poly1305 #(
                 end
 
                 ST_READY: begin
-                    // Empty AAD + empty payload is legal.
+                    
                     if ((aad_len == 64'd0) && (data_len == 64'd0)) begin
                         length_block <= {data_len, aad_len};
                         state <= ST_SEND_LENGTH;
                     end else if (in_valid) begin
                         if (in_is_aad) begin
                             if (in_bytes < 16) begin
-                                // AEAD pad16(AAD): zero-fill to a full block.
+                                // AEAD pad16(AAD)
                                 pending_aad      <= pad16(in_data, in_bytes);
                                 have_aad_partial <= 1'b1;
                                 if (data_len == 64'd0 && in_last) begin
@@ -231,7 +230,7 @@ module chacha20_poly1305 #(
                                 poly_data  <= in_data;
                                 poly_bytes <= 5'd16;
                                 poly_last  <= 1'b0;
-                                // If there is no payload, this is the final AAD block.
+                              
                                 if ((data_len == 64'd0) && in_last)
                                     aad_only_finalize <= 1'b1;
                                 state <= ST_SEND_AAD;
@@ -257,15 +256,14 @@ module chacha20_poly1305 #(
                 end
 
                 ST_WAIT_AAD: begin
-                    // Poly consumes the block on the edge where poly_valid was high.
+               
                     if (poly_busy) begin
                         if (aad_only_finalize) begin
                             length_block <= {data_len, aad_len};
                             aad_only_finalize <= 1'b0;
                             state <= ST_SEND_LENGTH;
                         end else begin
-                            // FIX: the original captured the next block here without
-                            // asserting in_ready (duplicate/hang with a valid/ready source).
+                         
                             state <= ST_READY;
                         end
                     end
@@ -291,8 +289,7 @@ module chacha20_poly1305 #(
                     end
                 end
 
-                // FIX: generate a new keystream block only every 4th payload block,
-                // with counter = 1 + index/4 (RFC 8439 2.4); otherwise reuse it.
+
                 ST_START_CHACHA: begin
                     if (payload_block_index[1:0] == 2'd0) begin
                         ch_counter <= 32'd1 + (payload_block_index >> 2);
@@ -321,7 +318,7 @@ module chacha20_poly1305 #(
                             plain_bytes_mem[plain_count] <= cur_bytes;
                             plain_count <= plain_count + 1;
                         end else begin
-                            plain_overflow <= 1'b1;   // FIX: never release a truncated plaintext
+                            plain_overflow <= 1'b1;   
                         end
                     end
 
@@ -356,7 +353,7 @@ module chacha20_poly1305 #(
                     end
                 end
 
-                // The length block is always the final Poly1305 block in AEAD.
+            
                 ST_SEND_LENGTH: begin
                     poly_data  <= length_block;
                     poly_bytes <= 5'd16;
@@ -381,7 +378,7 @@ module chacha20_poly1305 #(
                         plain_out_index <= 0;
                         state <= ST_OUTPUT_PLAIN;
                     end else begin
-                        // Authentication failure: plaintext remains buffered and is never released.
+            
                         done  <= 1'b1;
                         state <= ST_DONE;
                     end
