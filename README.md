@@ -26,6 +26,75 @@ Vivado Tcl Console ── JTAG ──► JTAG-to-AXI (100 MHz)
 | Maximum message / AAD | 4096 bytes each |
 | Register base address | `0x43C00000` |
 
+## How encryption works
+
+The design implements the RFC 8439 ChaCha20-Poly1305 AEAD construction. ChaCha20 encrypts the payload and Poly1305 authenticates the AAD and ciphertext. The final 128-bit tag lets the receiver detect a modified ciphertext, tag, AAD, key, or nonce.
+
+```mermaid
+flowchart LR
+    PC["Vivado Tcl Console"] -->|JTAG transactions| JTAG["JTAG-to-AXI Master\n100 MHz"]
+    JTAG --> SC["SmartConnect\nclock-domain crossing"]
+    SC --> AXI["aead_axi_lite\nAXI4-Lite register wrapper\n10 MHz"]
+    AXI --> CORE["chacha20_poly1305\nAEAD controller"]
+    CORE --> CH["chacha20_block\n64-byte keystream block"]
+    CORE --> POLY["poly1305_core\n128-bit authentication tag"]
+    AXI --> BUF["Key / nonce / AAD /\npayload / result buffers"]
+    BUF --> CORE
+    CORE --> BUF
+```
+
+### Encryption data path
+
+```mermaid
+flowchart TD
+    IN["256-bit key\n96-bit nonce\nAAD + plaintext"] --> B0["ChaCha20 block 0\ncounter = 0"]
+    B0 --> OTK["First 256 bits\nPoly1305 one-time key"]
+    IN --> B1["ChaCha20 blocks 1, 2, ...\n64-byte keystream blocks"]
+    B1 --> XOR["XOR with plaintext\nvalid bytes only"]
+    IN --> XOR
+    XOR --> CT["Ciphertext"]
+    IN --> PAD["AAD, then padded ciphertext\nthen 64-bit AAD length + 64-bit data length"]
+    CT --> PAD
+    OTK --> MAC["Poly1305"]
+    PAD --> MAC
+    MAC --> TAG["128-bit authentication tag"]
+```
+
+The controller first runs ChaCha20 with counter 0 and passes the first 256 bits of that output to Poly1305 as its one-time key. It then starts the payload stream at counter 1. Each ChaCha20 block is 64 bytes, and this RTL consumes it as four 16-byte payload slices. For every valid payload byte, encryption is a simple XOR:
+
+```text
+ciphertext = plaintext XOR ChaCha20_keystream
+```
+
+The Poly1305 core receives AAD (zero-padded to a 16-byte boundary when required), followed by ciphertext, then the 16-byte length block. It produces a tag over that sequence. The plaintext itself is never fed to Poly1305 during encryption; authenticating ciphertext is what makes the ciphertext and tag verifiable before decryption releases data.
+
+### What happens during decryption
+
+```mermaid
+flowchart LR
+    CT["Ciphertext + supplied tag"] --> KS["ChaCha20 counters 1, 2, ..."]
+    KS --> XOR["XOR ciphertext with keystream"]
+    CT --> MAC["Poly1305 over AAD + ciphertext + lengths"]
+    MAC --> CMP{"Computed tag\nmatches supplied tag?"}
+    CMP -->|Yes| OUT["Release plaintext"]
+    CMP -->|No| REJECT["Reject: no plaintext released"]
+    XOR --> HOLD["Hold decrypted blocks\nuntil verification"]
+    HOLD --> CMP
+```
+
+For decryption, the same ChaCha20 XOR operation recovers candidate plaintext. The controller holds those plaintext blocks internally while Poly1305 recomputes the authentication tag from the received ciphertext. It releases the buffered plaintext only if the calculated tag equals the supplied tag and the internal buffer did not overflow.
+
+### Inside one ChaCha20 block
+
+ChaCha20 starts with a 16-word (512-bit) state made from four fixed constants, the eight 32-bit key words, a 32-bit block counter, and three 32-bit nonce words. `chacha20_block` applies 10 double rounds. Each double round performs four column quarter rounds followed by four diagonal quarter rounds. Finally, it adds the original state word-by-word to the transformed state, producing the 64-byte keystream block.
+
+```mermaid
+flowchart LR
+    S["Initial 16-word state\nconstants | key | counter | nonce"] --> R["10 double rounds\ncolumn rounds + diagonal rounds"]
+    R --> ADD["Add original state\nword by word"]
+    ADD --> OUT["512-bit ChaCha20 output"]
+```
+
 ## Quick start: build and run on hardware
 
 ### 1. Put the project in a path without spaces
