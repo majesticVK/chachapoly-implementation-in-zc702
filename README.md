@@ -170,9 +170,9 @@ sim/       Verilator harness, Tcl test, and Python reference implementation
 
 This is an educational hardware integration and verification project, not a production key-management system. The console starts with the RFC 8439 test-vector key and nonce so the self-test is repeatable; these defaults are public and must never be used to protect real data. Supply a secret key and a unique nonce for each message under that key. Nonce reuse with ChaCha20-Poly1305 can compromise confidentiality and authentication.
 
-link for the proof 
-https://img.youtube.com/vi/H-_fun-M2d0/0.jpg)]
-https://youtu.be/H-_fun-M2d0
+link for the demo
+https://www.youtube.com/watch?v=H-_fun-M2d0
+
 
 
 
